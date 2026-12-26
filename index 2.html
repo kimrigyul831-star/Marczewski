@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>성적 조회</title>
+<meta name="claude:search" content="조회번호를 입력해 자신의 시험 성적을 확인하는 검은색과 금색 테마의 성적 조회 페이지입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;800&display=swap">
+<style>
+:root{--gold:#d4af5a;--pale:#f3e3b3;color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:#000}
+*{box-sizing:inherit}html,body{height:100%}
+body{margin:0;background:#000;color:var(--pale);font-family:"Nanum Myeongjo",serif}
+main{min-height:100%;max-width:28rem;margin:auto;padding:1.2rem;display:flex;flex-direction:column}
+.frame{flex:1;display:flex;flex-direction:column;border:1px solid var(--gold);outline:1px solid var(--gold);outline-offset:4px;padding:2rem 1.2rem;text-align:center;word-break:keep-all}
+h1{font-size:1.7rem;line-height:1.6;font-weight:800;margin:1rem 0;color:var(--gold)}
+hr{width:5rem;border:0;border-top:1px solid var(--gold);margin:0 auto}
+.mid{margin:auto 0;padding:2rem 0}
+input,button{font:inherit;width:100%;padding:.9rem;margin-top:.8rem}
+input{background:#0c0a05;color:var(--pale);border:1px solid var(--gold);text-align:center;font-size:1.2rem}
+button{background:linear-gradient(135deg,#f3dc94,#b88a2e);border:0;color:#000;font-weight:800}
+:focus-visible{outline:2px solid var(--pale);outline-offset:2px}
+#out{margin-top:1.2rem;min-height:3rem}
+h2{font-size:2.2rem;color:var(--gold);margin:.5rem 0}tr:last-child td{font-size:2rem;font-weight:800;color:var(--gold)}
+h3{color:var(--gold);font-size:1.4rem}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #6b5629;padding:.7rem}
+footer{color:var(--gold);letter-spacing:.05em}
+</style>
+</head>
+<body>
+<main><div class="frame">
+<h1>2026학년도 2학기<br>8차 정기시험 성적 조회</h1>
+<hr>
+<p id="nojs">버튼이 작동하지 않으면 파일 미리보기가 아닌 Chrome이나 Safari에서 링크로 열어 주세요.</p>
+<div id="out" aria-live="polite"></div>
+<div class="mid">
+<label for="code">조회번호를 입력하세요</label>
+<input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+<button id="go">성적 조회</button>
+</div>
+<footer>고촌Marczewski</footer>
+</div></main>
+<script>
+// 성적은 조회번호로 암호화해서 저장: {s:salt, i:iv, d:data} (base64)
+// 복호화 결과: {"name":"학번 이름","essay":논술형,"choice":선택형} (점수 등록 전은 null)
+const RECORDS=[{"s":"4nI9s/m4K9ZbG3r7yKKnnw==","i":"o7P7q60IMt+KgQXT","d":"DEHOsuBOOzgZuBd77m1zNffpP9KDmH4vTAVHwZv2EVaXHsBtK4+1iwSJHAn1Q7P2Hj+3MwetPdyMFq6kMeZ8wVw97fTJ"},{"s":"rNYZw+S4qs62ixGmkzjs2g==","i":"F5Kebkful2CfsRAK","d":"CLSvY1aeKxYrsBIE1Bkg3lk0i5dDyVcmOfPO9xMn5tc49ebF6QyYuehwz8f78KuucdBxkfLGYHRSIg2YXkeUDuzGUVNz"},{"s":"jTE94lxjtsAmSEGvl7RL6Q==","i":"vLAj7mjRn8Hb+mir","d":"oSqI0nN37+19uYC3LtUExl6mjp6EizuDrNRbf44SqMycMuhXPKOqOEWpiOHI7MVuheYsr511wpkWOCJrqwQTUX2Ol4Kc"},{"s":"rqTsjq+Z8GzibfeJH3WgQQ==","i":"IPT9ImoFrqcFusAC","d":"dqVmIDURBfmGND/gZwBPB9oppFNDDnxFpRqhhg3BoG1tEfTECMjAmeSiRtiHACqQbPgs8cXDlSqXQzMLyM6223JFpK+SWY+lpEAZoUQF1Q029B5bZ85RQlqsnJYxYhoAPenw13V3yIslMW2XOfsz30vlpQ837OriKwJEC7DHU+v7cyxCwtkybq8XdQ=="},{"s":"ObJrQzQ/eurajGUmMhRdsg==","i":"slqATfV9SSO5jlL3","d":"Nq6RDuQ4PWuXCxrz879rZEoNSx8FBO/hUh4uZeJlT8wTJCTvfmNJ7ve1Np59rQUJLSwEe0MhyCh+XfDw"},{"s":"yMeWxny59aCX8G06FTv2QQ==","i":"r5ACjBEIcDoYNYhT","d":"qEtrNdcA0FY6Uzi//cS0Y+1Epy47491V9zuFDSHzY1g0O39Mg/Z31pYQUIgA082zg+G9av4OreDHleV2fg0BE/4g+wBQ6HiYxiT5i4/65r4dg9lSmq8="}];
+const $=id=>document.getElementById(id),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function find(code){
+for(const r of RECORDS){try{
+const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes(r.s),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(r.i)},key,bytes(r.d))))}catch(e){}}}
+function cell(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+async function look(){
+const code=$('code').value.trim().toUpperCase(),out=$('out');if(!code){out.textContent='조회번호를 입력해 주세요.';return}
+if(!RECORDS.length){out.textContent='아직 등록된 성적이 없어요.';return}
+$('go').disabled=true;out.textContent='조회 중';
+const r=await find(code);$('go').disabled=false;
+if(!r){out.textContent='일치하는 조회번호가 없어요. 번호를 다시 확인해 주세요.';return}
+const name=cell('h2',r.name);
+if(r.essay==null||r.choice==null){out.replaceChildren(name,cell('p','아직 점수가 등록되지 않았어요.'));return}
+const sum=r.essay+r.choice,grade=sum>=90?'A':sum>=80?'B':sum>=70?'C':sum>=60?'D':sum>=50?'E':'F';
+const t=document.createElement('table');
+for(const [a,v] of [['논술형',r.essay+' / 20'],['선택형',r.choice+' / 80'],['총점',sum+' / 100'],['등급',grade]]){const tr=t.insertRow();tr.append(cell('th',a),cell('td',v))}
+out.replaceChildren(name,t);
+if(sum==100){out.append(cell('h3','🎉 만점! 축하드립니다'))}
+else if(r.wrong){const btn=cell('button','틀린 문항 보러 가기'),list=document.createElement('div');list.hidden=true;
+for(const w of r.wrong)list.append(cell('p',w));
+btn.onclick=()=>{list.hidden=!list.hidden;btn.textContent=list.hidden?'틀린 문항 보러 가기':'틀린 문항 닫기'};
+out.append(btn,list)}}
+if(window.crypto&&crypto.subtle)$('nojs').hidden=true;
+$('go').onclick=look;
+$('code').onkeydown=e=>{if(e.key=='Enter')look()};
+</script>
+</body>
+</html>
